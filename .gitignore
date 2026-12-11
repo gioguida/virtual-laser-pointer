@@ -1,55 +1,177 @@
-# Prerequisites
-*.d
+# =====================================================================
+# virtual-laser-pointer — .gitignore
+# Rule of thumb: commit what a human wrote or what is needed to rebuild;
+# ignore everything a tool generates, everything large, everything secret,
+# and everything that is not ours to publish (course material).
+# Check what is ignored with:  git status --ignored
+# =====================================================================
 
-# Object files
-*.o
-*.ko
-*.obj
+# ---------------------------------------------------------------------
+# 1. Course material and other PDFs (ETH material is not ours to publish)
+#    ALL PDFs are ignored by default. Whitelist the ones we wrote below.
+# ---------------------------------------------------------------------
+*.pdf
+*.PDF
+!docs/Project_Guide.pdf
+!report/**/*.pdf
+!docs/figures/**/*.pdf
+course/
+course_material/
+prompts/
+private_docs/
+
+# ---------------------------------------------------------------------
+# 2. Firmware build outputs (CMake / Ninja / STM32 toolchain)
+# ---------------------------------------------------------------------
+build/
+[Dd]ebug/
+[Rr]elease/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+CMakeUserPresets.json
+cmake_install.cmake
+compile_commands.json
+.ninja_deps
+.ninja_log
 *.elf
-
-# Linker output
-*.ilk
+*.bin
+*.hex
+*.srec
 *.map
-*.exp
-
-# Precompiled Headers
+*.list
+*.lst
+*.o
+*.obj
+*.d
+*.su
+*.cyclo
 *.gch
 *.pch
-
-# Libraries
-*.lib
+# static libraries are build output ...
 *.a
-*.la
-*.lo
+*.lib
+# ... except vendor libraries copied from the labs (e.g. CMSIS-DSP)
+!**/Libs/**/*.a
 
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
+# STM32CubeIDE / CubeMX leftovers (keep *.ioc and .mxproject: needed to regenerate)
+.metadata/
+.settings/
+MXTmpFiles/
+*.ioc.bak
+Debug.launch
+Release.launch
 
-# Executables
-*.exe
+# Tonbandgeraet traces and other debug dumps
+*.tband
+*.trace
+*.dump
+
+# ---------------------------------------------------------------------
+# 3. Python (host app, analysis)
+# ---------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.python-version
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# scratch recordings from the logger (commit curated data sets under data/ instead)
+host/logs/
+*.tmp
+
+# ---------------------------------------------------------------------
+# 4. LaTeX intermediates (guide, report)
+# ---------------------------------------------------------------------
+*.aux
+*.log
+*.toc
 *.out
-*.app
-*.i*86
-*.x86_64
-*.hex
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.nav
+*.snm
+*.vrb
+*.xdv
+_minted*/
 
-# Debug files
-*.dSYM/
-*.su
-*.idb
-*.pdb
+# ---------------------------------------------------------------------
+# 5. Large media and archives (the demo video goes to Moodle, not git)
+# ---------------------------------------------------------------------
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
 
-# Kernel Module Compile Results
-*.mod*
-*.cmd
-.tmp_versions/
-modules.order
-Module.symvers
-Mkfile.old
-dkms.conf
+# ---------------------------------------------------------------------
+# 6. Secrets and personal/agent-local settings
+# ---------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+secrets*.json
+*.secret
+.claude/settings.local.json
+CLAUDE.local.md
+AGENTS.local.md
 
-# debug information files
-*.dwo
+# ---------------------------------------------------------------------
+# 7. Editors and IDEs (shareable VS Code project files are kept)
+# ---------------------------------------------------------------------
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/c_cpp_properties.json
+.idea/
+.cache/
+*.code-workspace
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# ---------------------------------------------------------------------
+# 8. Operating system junk (Windows, macOS, Linux)
+# ---------------------------------------------------------------------
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+.DS_Store
+._*
+.Trash-*
+~$*
+.~lock.*#
