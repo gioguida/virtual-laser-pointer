@@ -1,4 +1,7 @@
 CompileFlags:
-    Add: [-I/usr/arm-none-eabi/include]
-    Remove: [-f*, -mfp*]
-    CompilationDatabase: build/debug/
+  Add:
+    - -I/usr/arm-none-eabi/include
+  Remove:
+    - -f*
+    - -mfp*
+  CompilationDatabase: build/Debug
