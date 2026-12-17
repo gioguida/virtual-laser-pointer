@@ -5,6 +5,8 @@ do not create `CLAUDE.md` or `GEMINI.md` (a `CLAUDE.md` would make Claude Code i
 
 Read `BLUEPRINT.md` before doing anything. It holds the decisions (D1–D16) and the milestone plan.
 The long, explained version for humans is `private_docs/Project_Guide.pdf` (git-ignored, local only).
+The step-by-step build guide (lab-handout style, Parts 1–11 = milestones M0–M5) is
+`private_docs/Implementation_Handout.pdf`; implementation details it fixes are recorded as R1–R9 in §11 of the blueprint.
 
 ## Repository
 - This repo (GitHub `virtual-laser-pointer`, local folder `Project/`) contains everything: plan, prompt log,

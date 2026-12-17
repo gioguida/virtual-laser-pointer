@@ -1,7 +1,7 @@
 # Virtual Laser Pointer — Project Blueprint
 
 Embedded Systems Mini-Project, AS 2026 · STM32L476RG + PBL shield (LSM6DSV16BX IMU)
-Version 1.4 · 2026-12-11 · the long, explained version is `private_docs/Project_Guide.pdf` (local, git-ignored) · status of every decision: **proposed** until you mark it **confirmed**
+Version 1.5 · 2026-12-11 · the long, explained version is `private_docs/Project_Guide.pdf`; the step-by-step build guide (lab-handout style) is `private_docs/Implementation_Handout.pdf` (both local, git-ignored) · **all decisions D1–D16 confirmed on 2026-12-11**; implementation refinements R1–R9 in §11 (confirmed with them)
 
 This file is the single source of truth for *what* we build and *why*. Code agents implement against it;
 they do not change a decision on their own. To change a decision: edit it here, note the reason, and log
@@ -78,7 +78,7 @@ engineering point of the report (§4).
 
 Each decision: what, why, what was rejected. Mark **confirmed** once you agree.
 
-### D1 — Sample at 120 Hz, paced by the IMU's data-ready interrupt · proposed
+### D1 — Sample at 120 Hz, paced by the IMU's data-ready interrupt · confirmed
 - **Why 120 Hz:** the LSM6DSV family's output data rates are 7.5, 15, 30, 60, 120, 240 … Hz; 100 Hz does not
   exist. 120 Hz is above a 60 Hz display refresh, so the dot moves smoothly, and a shorter step
   reduces gyro integration error.
@@ -93,7 +93,7 @@ Each decision: what, why, what was rejected. Mark **confirmed** once you agree.
 - **Rejected:** TIM interrupt + polling at 100 Hz (above); 60 Hz (visibly laggy pointer).
 - Report wording: "fixed sample rate 120 Hz, window 1 s = 120 samples".
 
-### D2 — Bare-metal, interrupt-driven main loop; no FreeRTOS · proposed
+### D2 — Bare-metal, interrupt-driven main loop; no FreeRTOS · confirmed
 - **Why:** there is one periodic pipeline and nothing concurrent to schedule. A superloop with
   `WFI` gives deterministic timing, clean cycle measurements and trivial sleep handling.
   FreeRTOS would add tick interrupts that wake the CPU (or require tickless-idle configuration) and
@@ -101,14 +101,14 @@ Each decision: what, why, what was rejected. Mark **confirmed** once you agree.
 - **Rejected:** FreeRTOS tasks + queue as in LAB09. It would be the right choice if more independent
   activities were added (e.g. audio + IMU).
 
-### D3 — Algorithm A (simple): accelerometer tilt + exponential low-pass · proposed
+### D3 — Algorithm A (simple): accelerometer tilt + exponential low-pass · confirmed
 - roll = atan2(a_y, a_z), pitch = atan2(−a_x, √(a_y² + a_z²)); EMA on the angles with factor β.
 - Mapping: roll → X, pitch → Y ("tilt mode").
 - **Why:** an absolute angle with no drift, the cheapest meaningful estimator, and the natural baseline.
 - **Known limits (they are results, not bugs):** cannot see yaw (rotation about gravity), so
   real "aiming" is impossible; hand acceleration is mistaken for tilt; β trades jitter against lag.
 
-### D4 — Algorithm B (complex): complementary filter, gyro yaw for X · proposed
+### D4 — Algorithm B (complex): complementary filter, gyro yaw for X · confirmed
 - Pitch/roll: θ ← α·(θ + ω·Δt) + (1−α)·θ_acc with α ≈ 0.98 at Δt = 1/120 s (time constant ≈ 0.4 s).
 - Yaw: ψ ← ψ + ω_z·Δt (no absolute reference exists, see D7).
 - Mapping: yaw → X, pitch → Y, so it aims like a real pointer.
@@ -120,13 +120,13 @@ Each decision: what, why, what was rejected. Mark **confirmed** once you agree.
 - Yaw is integrated about the sensor z axis. This is accurate while the board is held roughly flat;
   tilt-compensating it is a possible refinement, not a requirement.
 
-### D5 — Same input for both algorithms; selectable at runtime · proposed
+### D5 — Same input for both algorithms; selectable at runtime · confirmed
 - Normal mode runs only the selected algorithm (this is what the energy numbers describe).
 - Compare/log mode runs **both** on every sample and streams raw IMU data + both outputs, giving a
   like-for-like comparison and the data set for validation.
 - Profiling measures each algorithm separately (D11).
 
-### D6 — Angles → normalised screen coordinates on the MCU · proposed
+### D6 — Angles → normalised screen coordinates on the MCU · confirmed
 - Output x, y as integers in [−1000, 1000] (clipped), linear gain: ±20° yaw (or roll) = full width,
   ±12° pitch = full height (tunable; the potentiometer can set the gain as a stretch item).
 - **Why on the MCU:** the coordinate is the system's actuation output, and the PC stays a thin display.
@@ -134,14 +134,14 @@ Each decision: what, why, what was rejected. Mark **confirmed** once you agree.
 - **Why linear and not tan():** a real laser hits a wall at d·tan(angle). At the ±20° edge the difference is
   about 4 % (tan 20° = 0.364 vs 0.349 rad), less towards the centre, and hard to see on screen, and the linear map is cheaper.
 
-### D7 — Gyro bias calibration at boot + recenter button · proposed
+### D7 — Gyro bias calibration at boot + recenter button · confirmed
 - Boot: hold still for 1 s (120 samples) → bias = mean gyro. If the variance is too high (the board
   moved), retry and show it on an LED.
 - Recenter: a button press stores the current yaw/pitch as the screen centre.
 - **Why:** with no magnetometer, yaw drift cannot be removed, only slowed. Removing the bias reduces it
   from the raw offset to the residual; recentering is what commercial air mice do.
 
-### D8 — Link: USART2 via ST-LINK VCP, ASCII lines, TX by DMA · proposed
+### D8 — Link: USART2 via ST-LINK VCP, ASCII lines, TX by DMA · confirmed
 - 115200 baud baseline (can be raised later; the VCP supports more).
 - Stream line `P,<seq>,<x>,<y>,<flags>\n`. Example: `P,042,-0123,+0456,1\n` = 20 bytes.
   `seq` is a wrapping sample counter, so the PC detects dropped samples.
@@ -157,7 +157,7 @@ Each decision: what, why, what was rejected. Mark **confirmed** once you agree.
 - **No float printf:** newlib-nano needs `-u _printf_float` and it is slow; format scaled integers.
 - **Rejected:** binary framed packets (smaller, but unreadable while debugging and not needed for bandwidth).
 
-### D9 — Two levels of low power · proposed
+### D9 — Two levels of low power · confirmed
 - **Level 1, while pointing:** `WFI` (Sleep mode) between data-ready interrupts and during DMA transfers.
 - **Level 2, idle:** if |ω| stays below a threshold for 5 s → configure the IMU wake-up interrupt on INT2
   → enter **Stop 2** → wake on PA11 EXTI → restore the clock tree (`SystemClock_Config()`) →
@@ -173,13 +173,13 @@ Each decision: what, why, what was rejected. Mark **confirmed** once you agree.
 - **Practical:** call `HAL_DBGMCU_EnableDBGStopMode()` during development, or the debugger drops when
   the MCU enters Stop.
 
-### D10 — Core clock 80 MHz · proposed
+### D10 — Core clock 80 MHz · confirmed
 - **Why:** the brief's reference frequency; also the shortest active time per sample.
 - **Insight for the report:** with P = 0.5 mW/MHz × f and t = cycles/f, processing energy =
   0.5 nJ × cycles, **independent of f**. Under this model, frequency only changes latency. A measured
   frequency sweep (stretch S2) checks whether cycle counts change with flash wait states.
 
-### D11 — Profiling with DWT CYCCNT · proposed
+### D11 — Profiling with DWT CYCCNT · confirmed
 - Measure only the algorithm function (not SPI, not UART), over ≥1000 consecutive samples; report
   min / mean / max cycles and time at 80 MHz.
 - Separately measure SPI read time and CPU time for TX (blocking vs DMA) for the energy model.
@@ -188,7 +188,7 @@ Each decision: what, why, what was rejected. Mark **confirmed** once you agree.
 - "Operations": count floating-point operations and library calls per call by hand from the C code,
   and give operations/cycle as the brief asks. Optional: Tonbandgerät trace (LAB10) for a timeline figure.
 
-### D12 — Code architecture: lab (LAB09) layout, HAL-free algorithm files · proposed
+### D12 — Code architecture: lab (LAB09) layout, HAL-free algorithm files · confirmed
 ```
 Project/  (= GitHub repo virtual-laser-pointer, private until after 24 Dec)
 ├── BLUEPRINT.md            this file
@@ -235,7 +235,7 @@ Project/  (= GitHub repo virtual-laser-pointer, private until after 24 Dec)
 - The IMU read code in `LAB00_SelfTest/Tests/src/test_imu.c` is the reference for the SPI driver.
 - You make the CubeMX changes yourself; agents only list settings. Generated code stays reproducible.
 
-### D13 — Host app: Python + pyserial + PySide6 overlay · proposed
+### D13 — Host app: Python + pyserial + PySide6 overlay · confirmed
 - A frameless, translucent, always-on-top, **click-through** full-screen window draws the dot, so slides stay
   usable underneath. A console thread sends commands and prints `I/S/E` lines. The logger writes CSV.
 - **Why PySide6:** you are on Windows; Qt does transparency and click-through
@@ -243,18 +243,18 @@ Project/  (= GitHub repo virtual-laser-pointer, private until after 24 Dec)
   without win32 calls.
 - **Fallback:** move the OS cursor instead (pyautogui) if the overlay misbehaves (multi-monitor, DPI scaling).
 
-### D14 — Sensor configuration · proposed
+### D14 — Sensor configuration · confirmed
 - Accelerometer ±4 g, gyroscope ±500 dps (hand rotations stay well below), both 120 Hz high-performance mode,
   block data update on, auto-increment on, data-ready on INT1.
 - **Why:** ±4 g keeps resolution while allowing for hand jerks. ±500 dps gives 17.5 mdps/LSB, plenty for
   a pointer; ±250 dps could clip on fast swings.
 
-### D15 — SFLP reference (on-IMU fusion) is a stretch goal · proposed
+### D15 — SFLP reference (on-IMU fusion) is a stretch goal · confirmed
 - The mandatory validation is the PC replay + physical tests (§5). The game rotation vector from the IMU's
   SFLP block needs FIFO configuration and quaternion decoding. Do it only after M3, as an extra comparison
   line ("fusion on sensor vs on MCU"). The proposal mentions it, so either do it or state briefly why it was dropped.
 
-### D16 — Board UI · proposed
+### D16 — Board UI · confirmed
 - Buttons are **polled once per sample** (120 Hz): BTN_UP (PC13) = recenter, BTN_DOWN (PC9) = laser on/off,
   BTN_R (PC1) = switch A/B.
 - **Why polling:** it debounces for free at the sample rate, and it avoids an EXTI conflict (BTN_L on PB0
@@ -368,7 +368,7 @@ If M2 slips past the Q&A, cut M4 entirely before touching M3.
 2. Algorithms: A and B and why (D3, D4); one sentence on rejected options.
 3. Results: validation V1/V4/V5/V6 in one small table; P1 cycles/time/ops-per-cycle; energy View 1 (A vs B, blocking vs DMA) and View 2.
 4. Discussion: the link dominates energy, not the math; A cannot aim; yaw drift without a magnetometer; which method to ship and why.
-Snippets: the core of `tilt_step()` and `compfilter_step()`, ≤12 lines each.
+Snippets: the core of `tilt_step()` and `cf_step()` (in `compfilter.c`), ≤12 lines each.
 
 **Video (≤60 s, from the kickoff slide):** 0–10 s goal · 10–40 s live: tilt mode, then switch to B with the
 button/console, sideways slide (V6), put it down → sleep → pick it up → wake · 40–55 s one table: cycles A/B, energy
@@ -390,10 +390,43 @@ blocking vs DMA · 55–60 s takeaway.
 
 ---
 
-## 10. Open questions for you
+## 10. Open questions — answered 2026-12-11
 
-1. Confirm 120 Hz instead of the proposal's 100 Hz (D1).
-2. Gains: how many degrees of rotation should span the screen (D6)? 20° is a starting guess.
-3. Idle timeout and wake-up sensitivity (D9): 5 s is a starting guess.
-4. Do you want S1 (SFLP reference) at all, given the proposal mentions it?
-5. Git: done — `Project/` is the `virtual-laser-pointer` repo. Commit after each agent session so every change is reviewable.
+1. 120 Hz instead of the proposal's 100 Hz: **confirmed** (D1). Mention it in the report.
+2. Gains: start with ±20° horizontal / ±12° vertical = full screen; tune by hand (D6, `config.h`).
+3. Idle timeout 5 s; the idle threshold is set from measured table vs hand-held gyro data (R9); wake-up threshold 62.5 mg, tuned by hand.
+4. S1 (SFLP reference): optional, M4 only, via the lab driver (R2). If dropped, say so in one sentence in the report.
+5. Git: done — `Project/` is the `virtual-laser-pointer` repo. Commit after each part/agent session.
+
+---
+
+## 11. Implementation refinements (added with the implementation handout, confirmed 2026-12-11)
+
+These do not change any decision above; they fix the details an implementation needs. The handout explains each one.
+
+- **R1 — IMU registers.** Software reset first (the IMU survives MCU resets), then `CTRL3=0x44` (BDU, IF_INC),
+  `CTRL4=0x02` (**pulsed** data-ready, so a missed read cannot freeze the edge-triggered EXTI), `CTRL6=0x02` (±500 dps),
+  `CTRL8=0x01` (±4 g), `CTRL1=CTRL2=IMU_ODR_CODE` (high-performance, 120 Hz), `INT1_CTRL=0x02` (gyro data-ready on INT1).
+  One 12-byte burst from 0x22 per sample. **The accelerometer outputs are stored Z, Y, X** (0x28–0x2D) on this part.
+- **R2 — Own minimal SPI driver** (`imu.c`, ~10 registers) with addresses taken from the lab driver
+  (`Labs/LAB09_Queues/.../Drivers/lsm6dsv16bx`). The full lab driver is copied into `Libs/` only for S1 (SFLP + FIFO).
+- **R3 — Axes and signs live in `config.h`, never in the algorithms.** Shared pure types and the raw→unit conversion are in
+  `algo_types.h`. `mapping.c` takes a horizontal and a vertical angle; `app.c` picks them per algorithm and per nose axis
+  (`MAP_NOSE_AXIS`, `MAP_SIGN_H_A`, `MAP_SIGN_H_B`, `MAP_SIGN_V`, determined experimentally). One `map_t` (centre) per algorithm.
+- **R4 — Link: one transmission per sample.** The P/R line plus as many *complete* queued text lines as fit in
+  `LINK_FRAME_BYTES = LINK_BAUD/10/IMU_ODR_HZ − 8` (88 B). `printf` → `_write()` → text queue, so it is safe in DMA mode.
+  DMA uses two frame buffers; if the previous frame is still sending, the new one is dropped and counted (never wait).
+  `seq` counts stream lines. P-line flags: bit 0 laser visible, bit 1 algorithm B, bit 2 sample missed. Extra command `l` (laser).
+- **R5 — Log mode** streams `R,seq,gx,gy,gz,ax,ay,az,rollA,pitchA,rollB,pitchB,yawB` (raw LSB, gyro without bias,
+  angles in 0.01°; ≤83 B) instead of P lines, and prints `I,bias,…` (mdps) when entered, so every log can be replayed on the PC.
+- **R6 — Stop 2 sequence.** Drain the link; data-ready off, gyro off, latched wake-up (slope filter) on INT2
+  (`TAP_CFG0=0x01`, `WAKE_UP_THS=8` → 62.5 mg, `FUNC_EN=0x80`, `MD2_CFG=0x20`, read `ALL_INT_SRC`); clear EXTI and NVIC pending;
+  LEDs off; suspend tick; Stop 2; `SystemClock_Config()`; resume tick; disarm (read `ALL_INT_SRC`), gyro and data-ready on.
+  After wake: drop settle samples, re-anchor both filters from the accelerometer, **recenter** both maps; bias kept.
+- **R7 — Profiling.** Reported numbers come from the Release build (`-Os`, `cmake --preset Release`); Debug (`-O0`) once as a side
+  result. ISR cost is measured with DWT hooks in the IRQ handlers' USER CODE blocks. Sleep between samples uses a race-free
+  `__disable_irq(); while(!new) { __WFI(); __enable_irq(); __disable_irq(); }` loop with plain `__WFI()`
+  (not LAB10's `PWR_LOWPOWERREGULATOR_ON`, which selects low-power run, illegal at 80 MHz).
+- **R8 — `app_loop()` is one pass** (one sample or event), called from the CubeMX `while(1)`; `app_init()` from USER CODE 2.
+- **R9 — Data-driven thresholds.** `CALIB_MAX_STD_DPS` ≈ 5× the measured static gyro std; `IDLE_GYRO_DPS` between the measured
+  table and hand-held distributions of max |ω|. Filter coefficients derive from time constants: β = Δt/(τ_A+Δt), α = τ_B/(τ_B+Δt).

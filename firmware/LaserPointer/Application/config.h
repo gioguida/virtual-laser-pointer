@@ -43,4 +43,14 @@
 #define LINK_TX_BLOCKING        0
 #define LINK_TX_DMA             1
 #define LINK_TX_MODE            LINK_TX_BLOCKING    /* DMA: Part 7 */
+#define LINK_FRAME_BYTES        (LINK_BAUD / 10u / IMU_ODR_HZ -8u)
+
+#define REG_WHO_AM_I            0x0Fu
+#define REG_CTRL1               0x10u
+#define REG_CTRL2               0x11u
+#define REG_CTRL3               0x12u
+#define REG_CTRL4               0x13u
+#define REG_CTRL6               0x15u
+#define REG_CTRL8               0x17u
+#define REG_INT1_CTRL           0x0Du
 #endif
