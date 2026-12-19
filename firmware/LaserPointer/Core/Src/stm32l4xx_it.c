@@ -22,6 +22,7 @@
 #include "stm32l4xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "profile.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -205,11 +206,11 @@ void SysTick_Handler(void)
 void DMA1_Channel7_IRQHandler(void)
 {
   /* USER CODE BEGIN DMA1_Channel7_IRQn 0 */
-
+  PROF_BEGIN(t_isr);
   /* USER CODE END DMA1_Channel7_IRQn 0 */
   HAL_DMA_IRQHandler(&hdma_usart2_tx);
   /* USER CODE BEGIN DMA1_Channel7_IRQn 1 */
-
+  PROF_END(t_isr, prof_isr_dma);
   /* USER CODE END DMA1_Channel7_IRQn 1 */
 }
 
@@ -219,11 +220,11 @@ void DMA1_Channel7_IRQHandler(void)
 void USART2_IRQHandler(void)
 {
   /* USER CODE BEGIN USART2_IRQn 0 */
-
+  PROF_BEGIN(t_isr);
   /* USER CODE END USART2_IRQn 0 */
   HAL_UART_IRQHandler(&huart2);
   /* USER CODE BEGIN USART2_IRQn 1 */
-
+  PROF_END(t_isr, prof_isr_uart);
   /* USER CODE END USART2_IRQn 1 */
 }
 
@@ -233,12 +234,12 @@ void USART2_IRQHandler(void)
 void EXTI15_10_IRQHandler(void)
 {
   /* USER CODE BEGIN EXTI15_10_IRQn 0 */
-
+  PROF_BEGIN(t_isr);
   /* USER CODE END EXTI15_10_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(IMU_INT2_Pin);
   HAL_GPIO_EXTI_IRQHandler(IMU_INT1_Pin);
   /* USER CODE BEGIN EXTI15_10_IRQn 1 */
-
+  PROF_END(t_isr, prof_isr_exti);
   /* USER CODE END EXTI15_10_IRQn 1 */
 }
 

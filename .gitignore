@@ -67,6 +67,10 @@ Release.launch
 *.trace
 *.dump
 
+# Host-compiled C test binary (built by tests/Makefile or tests/test_replay.py)
+tests/replay
+tests/replay.exe
+
 # ---------------------------------------------------------------------
 # 3. Python (host app, analysis)
 # ---------------------------------------------------------------------

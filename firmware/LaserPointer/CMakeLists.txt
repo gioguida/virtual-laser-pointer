@@ -46,7 +46,15 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     Application/app.c
+    Application/buttons.c
+    Application/calib.c
+    Application/compfilter.c
     Application/imu.c
+    Application/link.c
+    Application/mapping.c
+    Application/power.c
+    Application/profile.c
+    Application/tilt.c
 )
 
 # Add include paths
